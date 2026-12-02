@@ -2,20 +2,17 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
 use App\Http\Resources\ProgramResource;
 use App\Models\Program;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Redis;
 
 class ProgramController extends BaseController
 {
     public function programs(): JsonResponse
     {
         try {
-            $program = collect(json_decode(Redis::get('programs'), true));
-           return $this->sendSuccess($program, 'All programs retrieved successfully.');
+            $programs = Program::query()->paginate(request('per_page', 10));
+            return $this->sendSuccess(ProgramResource::collection($programs), 'All programs retrieved successfully.', pagination($programs));
         }catch (\Exception $exception){
             return $this->sendError($exception->getMessage());
         }

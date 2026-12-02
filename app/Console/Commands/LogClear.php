@@ -3,16 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Enums\ObjectStatusEnum;
-use App\Enums\UserRoleEnum;
 use App\Models\Article;
-use App\Models\ClaimMonitoring;
-use App\Models\ClaimOperator;
-use App\Models\UserInfo;
 use App\Services\CameraService;
-use GuzzleHttp\Client;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Redis;
 
 class LogClear extends Command
 {

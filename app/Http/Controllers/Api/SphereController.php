@@ -2,32 +2,24 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
 use App\Http\Resources\SphereResource;
 use App\Models\Sphere;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Redis;
 
 class SphereController extends BaseController
 {
     public function spheres(): JsonResponse
     {
         try {
-            $spheres = collect(json_decode(Redis::get('spheres'), true));
+            $spheres = Sphere::query()
+                ->when(\request('name'), function ($query) {
+                    $query->searchByName(request('name'));
+                })
+                ->when(\request('object_id'), function ($query) {
 
-            if ($name = request('name')) {
-                $name = mb_strtolower($name);
-
-                $spheres = $spheres->filter(function ($sphere) use ($name) {
-                    return str_contains(
-                        mb_strtolower($sphere['name_uz']),
-                        $name
-                    );
-                });
-            }
-
-            return $this->sendSuccess($spheres, 'All Spheres');
+                })
+                ->paginate(request('per_page', 10));
+            return $this->sendSuccess(SphereResource::collection($spheres), 'All Spheres', pagination($spheres));
         }catch (\Exception $exception){
             return $this->sendError($exception->getMessage());
         }
