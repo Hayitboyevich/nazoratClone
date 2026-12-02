@@ -17,7 +17,7 @@ interface ClaimRepositoryInterface
     public function updateResponseStatus(int $guId, int $status);
 
     // ---------------------- End ClaimResponse Methods ------------------------- //
-    public function getStatisticsRepeated(int $region = null): array;
+//    public function getStatisticsRepeated(int $region = null): array;
 
     public function updateClaim(int $guId, array $data): bool;
 
