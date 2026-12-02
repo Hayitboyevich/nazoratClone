@@ -108,7 +108,7 @@ return [
         'url' => 'https://id.shaffofqurilish.uz',
         'client_id' => '01a0cda1-5861-724f-89c0-f5be47a66a05',
         'client_secret' => 'SI5RZYSyvZVWV5qN1BGRwrq3C8tkGXyAoLyS9hus',
-        'redirect_url' => 'https://nazorat.mc.uz/login',
+        'redirect_url' => 'https://nazorat-dev.shq.uz/login',
     ],
 
 
