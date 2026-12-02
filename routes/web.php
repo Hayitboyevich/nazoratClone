@@ -1,11 +1,7 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\PermissionController;
 
 /*
 |--------------------------------------------------------------------------
@@ -23,7 +19,7 @@ Route::get('/', function () {
 });
 
 Route::get('/object-info/{id}', [SiteController::class, 'index'])->name('object-info');
-Route::get('/object-elastic', [SiteController::class, 'elastic'])->name('object-elastic');
+//Route::get('/object-elastic', [SiteController::class, 'elastic'])->name('object-elastic');
 Route::get('/presentation-pdf/{id}', [SiteController::class, 'presentationPdf']);
 Route::get('/presentation-deed-pdf/{id}', [SiteController::class, 'presentationDeedPdf']);
 Route::get('/declaration-info/{id}', [SiteController::class, 'declarationPdf'])->name('declaration-pdf');
@@ -47,14 +43,14 @@ Route::get('/dashboard', function () {
     return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
-Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-});
-
-Route::resource('roles', RoleController::class);
-Route::resource('users', UserController::class);
-Route::resource('permissions', PermissionController::class);
+//Route::middleware('auth')->group(function () {
+//    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+//    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+//    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+//});
+//
+//Route::resource('roles', RoleController::class);
+//Route::resource('users', UserController::class);
+//Route::resource('permissions', PermissionController::class);
 
 require __DIR__.'/auth.php';
