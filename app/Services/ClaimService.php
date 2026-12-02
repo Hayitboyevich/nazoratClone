@@ -140,15 +140,15 @@ class ClaimService
     }
 
 
-    public function getStatistics(?int $regionId, ?int $districtId)
-    {
-        return $this->claimRepository->getStatistics(regionId: $regionId, districtId: $districtId);
-    }
+//    public function getStatistics(?int $regionId, ?int $districtId)
+//    {
+//        return $this->claimRepository->getStatistics(regionId: $regionId, districtId: $districtId);
+//    }
 
-    public function getTaskStatisticsRepeated(int $region = null): array
-    {
-        return $this->claimRepository->getStatisticsRepeated($region);
-    }
+//    public function getTaskStatisticsRepeated(int $region): array
+//    {
+//        return $this->claimRepository->getStatisticsRepeated($region);
+//    }
 
     public function getStatisticsForInspector()
     {
