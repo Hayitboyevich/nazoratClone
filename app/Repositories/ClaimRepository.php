@@ -88,21 +88,21 @@ class ClaimRepository implements ClaimRepositoryInterface
 
     // ---------------------- End ClaimResponse Methods ------------------------- //
 
-    public function getStatisticsRepeated(int $region = null): array
-    {
-        return $this->claim->query()
-            ->select([
-                DB::raw('count(pinfl) as summ'),
-                DB::raw('(CASE WHEN full_name IS NOT NULL THEN full_name ELSE legal_entity_name END) as ind_name')
-            ])
-            ->when(($region), function ($q) use ($region) {
-                $q->where('region', $region);
-            })
-            ->groupBy('ind_name')
-            ->orderByDesc('summ')
-            ->take(10)
-            ->get()->toArray();
-    }
+//    public function getStatisticsRepeated(int $region = null): array
+//    {
+//        return $this->claim->query()
+//            ->select([
+//                DB::raw('count(pinfl) as summ'),
+//                DB::raw('(CASE WHEN full_name IS NOT NULL THEN full_name ELSE legal_entity_name END) as ind_name')
+//            ])
+//            ->when(($region), function ($q) use ($region) {
+//                $q->where('region', $region);
+//            })
+//            ->groupBy('ind_name')
+//            ->orderByDesc('summ')
+//            ->take(10)
+//            ->get()->toArray();
+//    }
 
     public function organizationStatistics(int  $roleId, ?int $regionId,
                                            ?int $districtId, ?string $dateFrom, ?string $dateTo)
