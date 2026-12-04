@@ -281,14 +281,6 @@ class RegisterController extends BaseController
 
             if (is_null($response->category_object_dictionary)) return $this->sendError('Murakkablik toifasi mavjud emas.');
 
-            $file = $this->service->checkHasFileInvest($response);
-
-            if ($file) {
-                if (empty($file['contract_file_link'])) {
-                    return $this->sendError('Invest kompaniyasi bilan shartnoma rasmiylashtirilmagan');
-                }
-                $response->update(['invest_response' => json_encode($file)]);
-            }
 
             if ((int)$response->funding_source_id == 1) {
                 $user = $response->supervisors()
@@ -310,7 +302,6 @@ class RegisterController extends BaseController
                     if ($user->stir_or_pinfl != $vendorTin) {
                         return $this->sendError('Qurilish tashkilotining STIR raqami tender platformadagi ma\'lumotlarga mos kelmadi');
                     }
-//                    return $this->sendError('Tenderdan qurilish tashkiloti ma\'lumotlari topilmadi');
                 }
             }
 
