@@ -740,15 +740,7 @@ class RegulationService
     private function sendSms($regulation, $type)
     {
         try {
-            $object = Article::query()->find($regulation->object_id);
-            $user = User::query()->find($regulation->user_id);
-            if ($type == 1)
-            {
-                $message = MessageTemplate::acceptRegulation($object->task_id, $regulation->regulation_number);
-            }else{
-                $message = MessageTemplate::rejectRegulation($object->task_id, $regulation->regulation_number);
-            }
-            (new SmsService($user->phone, $message))->sendSms();
+
         }catch (\Exception $exception) {
 
         }
