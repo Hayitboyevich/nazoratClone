@@ -117,8 +117,6 @@ class PresentationService
 
                 $regulation->violations()->attach($violation->id);
                 $this->questionService->createRegulationUser($regulation);
-                $this->questionService->sendSms($regulation, $object->task_id);
-                $this->smsPresentation($presentation, $object, $regulationRoleId);
             }
 
             return $presentation;
@@ -135,7 +133,6 @@ class PresentationService
 
                 $message = MessageTemplate::presentationCreated($presentation->number, $object->task_id);
 
-                (new SmsService($user->phone, $message))->sendSms();
 
         } catch (\Exception $exception) {
 
@@ -231,9 +228,6 @@ class PresentationService
                     $this->saveHistory($model, $user, $roleId, LogType::PRESENTATION_UPDATE_EMPLOYEE, status: 1);
                     break;
                 case UserRoleEnum::INSPEKSIYA->value:
-                    list($correlationId, $statusCode) = $this->sendEgov($model);
-                    if ($statusCode == 202 || $statusCode == 200 || $statusCode == 201)
-                        $model->update(['egov_id' => $correlationId]);
                     $this->saveHistory($model, $user, $roleId, LogType::PRESENTATION_UPDATE_INSPECTION, status: 1);
                     break;
                 default:

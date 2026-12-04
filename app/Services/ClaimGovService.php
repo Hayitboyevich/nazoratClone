@@ -132,15 +132,6 @@ class ClaimGovService
                             'updated_at' => $oldReview->updated_at,
                         ]);
 
-                        $apiUrl = "update/id/" . $model->task_id . "/action/conclusion-" . MyGovOrganization::URL[$oldReview->organization_id];
-                        $requestData = json_decode(gzuncompress(base64_decode($jsonTable->answer)), true);
-
-                        $dataArray['Conclusion' . MyGovOrganization::API[$oldReview->organization_id] . 'FormConstructionAcceptancePermit'] = $requestData;
-                        $response = $this->postRequest($apiUrl, $dataArray);
-
-                        if ($response->failed()){
-                            throw  new \Exception('Mygovda xatolik yuz berdi!');
-                        }
 
                     }
                 }
@@ -175,15 +166,6 @@ class ClaimGovService
                     ]
                 );
 
-                $dataArray['InspectorReportFormConstructionAcceptancePermit'] = [
-                    'inspector_report' => '<a href="https://nazorat.mc.uz/claimgov/pdf/' . $model->id . '">Dalolatnoma</a>',
-                ];
-
-                $response = $this->postRequest("update/id/" . $model->task_id . "/action/inspector-report", $dataArray);
-
-                if ($response->failed()) {
-                    throw new \Exception('Mygovda xatolik yuz berdi');
-                }
 
                 $this->historyService->createHistory(
                     guId: $model->task_id,
@@ -206,16 +188,6 @@ class ClaimGovService
     {
         DB::beginTransaction();
         try {
-//            $data = $this->imzoService->signTimestamp($request->pkcs7);
-//            $is_yuridik = !empty($data['inn']);
-//
-//            if (empty($data)) throw new \Exception('E-imzo malumot olishda xatolik yuz berdi');
-//
-//            $director = $this->imzoService->checkDirector($data, $is_yuridik);
-//
-//            if ($director['inn'] != $user->pinfl) {
-//                throw new \Exception('E-imzo egasi mos kelmadi');
-//            }
 
             $document = DocumentSignature::query()
                 ->where('guid', request('guid'))
@@ -266,13 +238,6 @@ class ClaimGovService
                 ];
             }
 
-            $dataArray['Conclusion' . MyGovOrganization::API[$review->organization_id] . 'FormConstructionAcceptancePermit'] = $requestData;
-            $response = $this->postRequest($apiUrl, $dataArray);
-
-            if ($response->failed()) {
-                throw new \Exception('Mygovda xatolik yuz berdi');
-            }
-
             if ($statusReview && ($roleId == UserRoleEnum::MUALLIF->value || $roleId == UserRoleEnum::TEXNIK->value)) {
                 $dataDeclaration = [
                     'object_id' => $request['object_id'],
@@ -293,7 +258,6 @@ class ClaimGovService
 
 
 
-//            $addInfo = ['director_full_name' => $director['full_name'] ?? $user->full_name, 'pin' => $director['pin']];
 
             $this->historyService->createHistory(
                 guId: $review->claim->task_id,
@@ -318,16 +282,6 @@ class ClaimGovService
                         ]
                     );
 
-                    $dataArray['InspectorReportFormConstructionAcceptancePermit'] = [
-                        'inspector_report' => '<a href="https://nazorat.mc.uz/claimgov/pdf/' . $review->claim->id . '">Dalolatnoma</a>',
-                    ];
-
-                    $response = $this->postRequest("update/id/" . $review->claim->task_id . "/action/inspector-report", $dataArray);
-
-                    if ($response->failed()) {
-                        telegramNotification('Davlat obyektini topshirishda xatolik aniqlandi', $review->claim->task_id, $response->json());
-                        throw new \Exception('Mygovda xatolik yuz berdi');
-                    }
 
                     $this->historyService->createHistory(
                         guId: $review->claim->task_id,
@@ -401,20 +355,6 @@ class ClaimGovService
 
     public function autoReject($review)
     {
-        $dataArray['RejectFormConstructionAcceptancePermit'] = [
-            "gasn_name_reject" => 'Shaffof qurilish milliy axborot tizimi',
-            "gasn_match" => 2,
-            "reject" => 'Ariza tashkilotlar tomonidan ijobiy xulosa taqdim etilmaganligi sababli rad etildi.',
-            "gasn_territory_reject" => $review->claim->region->name_uz
-        ];
-
-        $response = $this->postRequest("update/id/" . $review->claim->task_id . "/action/reject", $dataArray);
-
-        if ($response->failed()) {
-            telegramNotification('Davlat obyektni topshirish ariza auto rad qilindi mygov javob', $review->claim->task_id, $response->json());
-            throw new \Exception('Mygovda xatolik yuz berdi');
-        }
-
         return true;
     }
 
@@ -476,11 +416,6 @@ class ClaimGovService
                     "address_object_gasn" => $model->object->region->name_uz . ', ' . $model->object->district->name_uz . ', ' . $model->object->location_building,
                 ];
 
-                $response = $this->postRequest("update/id/" . $model->task_id . "/action/result", $dataArray);
-
-                if ($response->status() != 200) {
-                    throw new \Exception('Mygovda xatolik yuz berdi');
-                }
 
                 $object->update(
                     [
@@ -515,24 +450,7 @@ class ClaimGovService
 
             }
             if ($model->status == ClaimStatuses::TASK_STATUS_REJECTED) {
-
-                $dataArray['RejectFormConstructionAcceptancePermit'] = [
-                    "gasn_name_reject" => $user->name ? $user->name . ' ' . $user->surname : $user->organization_name,
-                    "gasn_match" => 2,
-                    "reject" => $request['comment'],
-                    "gasn_territory_reject" => $user?->region?->name_uz
-                ];
-
-                $response = $this->postRequest("update/id/" . $model->task_id . "/action/reject", $dataArray);
-
-                if ($response->failed()) {
-                    throw new \Exception('Mygovda xatolik yuz berdi');
-                }
-
                 $this->repository->update($model->id, ['end_date' => Carbon::now()]);
-
-
-
             }
             $this->historyService->createHistory(
                 guId: $model->task_id,
@@ -570,57 +488,57 @@ class ClaimGovService
         return base64_encode($pdfContent);
     }
 
-    public function getMyGovPdf($id)
-    {
-        try {
-            $model = $this->repository->findById($id);
-
-            $response = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->get(self::URL . 'get-pdf?id=' . $model->task_id);
-            if ($response->failed()) {
-                throw new \Exception('Mygovda xatolik yuz berdi');
-            }
-            return $response->json();
-
-        } catch (\Exception $exception) {
-            throw $exception;
-        }
-    }
+//    public function getMyGovPdf($id)
+//    {
+//        try {
+//            $model = $this->repository->findById($id);
+//
+//            $response = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->get(self::URL . 'get-pdf?id=' . $model->task_id);
+//            if ($response->failed()) {
+//                throw new \Exception('Mygovda xatolik yuz berdi');
+//            }
+//            return $response->json();
+//
+//        } catch (\Exception $exception) {
+//            throw $exception;
+//        }
+//    }
 
     public function pdf($id)
     {
-        $claimGov = $this->repository->findById($id);
-        $object = $claimGov->object;
-        $response = Http::withBasicAuth(config('app.mygov.login_mc'), config('app.mygov.password_mc'))
-            ->get(config('app.mygov.url_mc') . "get-ds-info?id=" . $claimGov->task_id);
-        $result = $response->json();
-        Log::channel('daily')->log('info', $result);
-        if ($object->id == 68381){
-            $signed_info = [
-                "CN" => "ILMURATOV ABROR UROLOVICH",
-                "O" => "SAMARQAND VILOYATI HOKIMLIGI YAGONA BUYURTMACHI XIZMATI DM",
-                "sign_date" => "13.06.2026 09:29:22",
-            ];
-        } elseif ($object->id == 68276){
-            $signed_info = [
-                "CN" => "ILMURATOV ABROR UROLOVICH",
-                "O" => "SAMARQAND VILOYATI HOKIMLIGI YAGONA BUYURTMACHI XIZMATI DM",
-                "sign_date" => "13.06.2026 11:04:07",
-            ];
-        } else {
-            $signed_info = !empty($result["signatures"])?$result["signatures"][0]:null;
-        }
-        $domain = config('app.url') . '/api/pdf-dalolatnoma/' . $object->id;
-        if (!empty($signed_info)){
-            $qrImage = base64_encode(QrCode::format('png')->size(200)->generate($domain));
-        } else {
-            $qrImage = null;
-        }
-        $declaration = $claimGov->declaration;
-        $designer = $object->users()->where('role_id', UserRoleEnum::LOYIHA->value)->first();
-        $vendor = $object->users()->where('role_id', UserRoleEnum::QURILISH->value)->first();
-        $pdf = Pdf::loadView('pdf.claim_gov', compact('qrImage','signed_info','claimGov', 'declaration', 'designer', 'vendor', 'object'));
-        $pdfContent = $pdf->output();
-        return base64_encode($pdfContent);
+//        $claimGov = $this->repository->findById($id);
+//        $object = $claimGov->object;
+//        $response = Http::withBasicAuth(config('app.mygov.login_mc'), config('app.mygov.password_mc'))
+//            ->get(config('app.mygov.url_mc') . "get-ds-info?id=" . $claimGov->task_id);
+//        $result = $response->json();
+//        Log::channel('daily')->log('info', $result);
+//        if ($object->id == 68381){
+//            $signed_info = [
+//                "CN" => "ILMURATOV ABROR UROLOVICH",
+//                "O" => "SAMARQAND VILOYATI HOKIMLIGI YAGONA BUYURTMACHI XIZMATI DM",
+//                "sign_date" => "13.06.2026 09:29:22",
+//            ];
+//        } elseif ($object->id == 68276){
+//            $signed_info = [
+//                "CN" => "ILMURATOV ABROR UROLOVICH",
+//                "O" => "SAMARQAND VILOYATI HOKIMLIGI YAGONA BUYURTMACHI XIZMATI DM",
+//                "sign_date" => "13.06.2026 11:04:07",
+//            ];
+//        } else {
+//            $signed_info = !empty($result["signatures"])?$result["signatures"][0]:null;
+//        }
+//        $domain = config('app.url') . '/api/pdf-dalolatnoma/' . $object->id;
+//        if (!empty($signed_info)){
+//            $qrImage = base64_encode(QrCode::format('png')->size(200)->generate($domain));
+//        } else {
+//            $qrImage = null;
+//        }
+//        $declaration = $claimGov->declaration;
+//        $designer = $object->users()->where('role_id', UserRoleEnum::LOYIHA->value)->first();
+//        $vendor = $object->users()->where('role_id', UserRoleEnum::QURILISH->value)->first();
+//        $pdf = Pdf::loadView('pdf.claim_gov', compact('qrImage','signed_info','claimGov', 'declaration', 'designer', 'vendor', 'object'));
+//        $pdfContent = $pdf->output();
+//        return base64_encode($pdfContent);
     }
 
     public function authorPdf($id)
@@ -646,29 +564,9 @@ class ClaimGovService
                 'status' => ClaimStatuses::TASK_STATUS_REJECTED,
                 'end_date' => Carbon::now(),
             ];
-//            $imzoData = $this->imzoService->signTimestamp($request->pkcs7);
-//
-//            if (empty($imzoData)) throw new \Exception('E-imzo malumot olishda xatolik yuz berdi');
-//
-//            $director = $this->imzoService->checkDirector($imzoData, $request->is_yuridik);
-//
-//            if ($director['inn'] != $user->pinfl) {
-//                throw new \Exception('E-imzo egasi mos kelmadi');
-//            }
+
             $model = $this->repository->update($request['id'], $data);
 
-            $dataArray['RejectFormConstructionAcceptancePermit'] = [
-                "gasn_name_reject" => $user->name ? $user->name . ' ' . $user->surname : $user->organization_name,
-                "gasn_match" => 2,
-                "reject" => $request['comment'],
-                "gasn_territory_reject" => $user?->region?->name_uz
-            ];
-
-            $response = $this->postRequest("update/id/" . $model->task_id . "/action/reject", $dataArray);
-
-            if ($response->failed()) {
-                throw new \Exception('Mygovda xatolik yuz berdi');
-            }
 
             $this->historyService->createHistory(
                 guId: $model->task_id,
@@ -676,7 +574,6 @@ class ClaimGovService
                 type: LogType::TASK_HISTORY,
                 date: null,
                 comment: $request['comment'],
-//                additionalInfo: $imzoData['pkcs7b64']
             );
             DB::commit();
             return $model;
@@ -697,92 +594,6 @@ class ClaimGovService
         return $this->repository->findByTaskId($taskId);
     }
 
-    public function getClaimGov($taskId)
-    {
-        if ($taskId) {
-            $response = $this->getRequest('get-task?id=' . $taskId);
-            $consolidationDb = $this->findByTaskId($taskId);
-
-            if ($response->status() != 200) {
-                return null;
-            }
-            $data = $response->object();
-            if (isset($data->task->id)) {
-                $createdDate = Carbon::now();
-                if ($data->task->current_node == "inactive")
-                    $createdDate = $data->task->created_date;
-
-                $expiryDate = deadline(1, $createdDate);
-//                $expiryDate = Carbon::parse($expiryDate)
-//                    ->endOfDay();
-                if (!$consolidationDb) {
-                    if ($data->task->status == 'new') {
-                        $dataArray['AcceptFormConstructionAcceptancePermit'] = ['accept' => ' Ariza ko\'rib chiqishga qabul qilindi. nazorat.mc.uz'];
-                        $success = $this->postRequest("update/id/" . $data->task->id . "/action/accept", $dataArray);
-
-                        if ($success->status() != 200) {
-                            return null;
-                        }
-                    }
-
-                    return $this->repository->create($data, $expiryDate);
-
-                } elseif ($data->task->current_node != $consolidationDb->current_node || $data->task->status != $consolidationDb->status_mygov) {
-                    $status = ClaimStatuses::TASK_STATUS_ANOTHER;
-                    if ($data->task->current_node == "inactive" && $data->task->status == "rejected") {
-                        if ($data->entities->ConstructionAcceptancePermit->gasn_name_reject->real_value == 'Shaffof qurilish milliy axborot tizimi')
-                            $status = ClaimStatuses::TASK_STATUS_ORGANIZATION_REJECTED;
-                        else
-                            $status = ClaimStatuses::TASK_STATUS_REJECTED;
-                    }
-                    if ($data->task->current_node == "inactive" && $data->task->status == "processed") {
-                        $status = ClaimStatuses::TASK_STATUS_CONFIRMED;
-                        $object = Article::query()->find($consolidationDb->object_id);
-                        if ($object) {
-                            if ($object->object_status_id != ObjectStatusEnum::SUBMITTED){
-                                $this->updateObject($object, $data->task->last_update);
-                            }
-                        }
-                    }
-                    if ($data->task->current_node == "process" && $data->task->status == "statement-formation") {
-                        $status = ClaimStatuses::TASK_STATUS_CONFIRMED;
-
-                        $object = Article::query()->find($consolidationDb->object_id);
-                        if ($object) {
-                            if ($object->object_status_id != ObjectStatusEnum::SUBMITTED){
-                                $this->updateObject($object, $data->task->last_update);
-                            }
-                        }
-                    }
-                    if ($data->task->current_node == "accept-conformation" && $data->task->status == "process") {
-                        $status = ClaimStatuses::PAY_PROGRESS;
-                    }
-                    if ($data->task->current_node == "inactive" && $data->task->status == "not_active") {
-                        $status = ClaimStatuses::TASK_STATUS_CANCELLED;
-                    }
-                    if ($data->task->current_node == "direction-statement-object") {
-                        $status = ClaimStatuses::TASK_STATUS_ACCEPTANCE;
-                    }
-                    if ($data->task->current_node == "issuance-extract" && $data->task->status == "resend") {
-                        $status = ClaimStatuses::TASK_STATUS_INSPECTOR;
-                    }
-
-                    $this->repository->update($consolidationDb->id, data: [
-                        'current_node' => $data->task->current_node,
-                        'status_mygov' => $data->task->status,
-                        'status' => $status
-                    ]);
-
-                    return $consolidationDb;
-                } else {
-                    return null;
-                }
-
-            }
-            return null;
-        }
-        return null;
-    }
 
     private function updateObject($object, $date)
     {
@@ -814,17 +625,7 @@ class ClaimGovService
         );
     }
 
-    public function getRequest($url)
-    {
-        $response = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->timeout(10)->get(self::URL . $url);
-        return $response;
-    }
 
-    public function postRequest($url, $data)
-    {
-        $response = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->timeout(20)->post(self::URL . $url, $data);
-        return $response;
-    }
 
     public function getOldReviews($objectId, $sphereId)
     {
@@ -903,26 +704,26 @@ class ClaimGovService
 
     public function getRepoPDF($taskId)
     {
-        $claim  = $this->findByTaskId($taskId);
-        if (!$claim) throw new NotFoundException('Ariza topilmadi');
-
-        $result = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->get(self::URL . "/get-repo-list?id=$taskId")->object();
-        if (isset($result->guid) && $result->guid) {
-            $file = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->get(self::URL . "/get-repo?guid=$result->guid")->object();
-
-        } else {
-            $result = (array)$result;
-            if (!isset($result['status'])) {
-                $count = count($result);
-                if (isset($result[$count - 1]->guid) && $result[$count - 1]->guid)
-                    $guid = $result[$count - 1]->guid;
-                else
-                    $guid = $result[0]->guid;
-                $file = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->get( self::URL. "/get-repo?guid=$guid");
-            } else
-                throw new NotFoundException('Xulosa topilmadi');
-        }
-        return $file->json();
+//        $claim  = $this->findByTaskId($taskId);
+//        if (!$claim) throw new NotFoundException('Ariza topilmadi');
+//
+//        $result = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->get(self::URL . "/get-repo-list?id=$taskId")->object();
+//        if (isset($result->guid) && $result->guid) {
+//            $file = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->get(self::URL . "/get-repo?guid=$result->guid")->object();
+//
+//        } else {
+//            $result = (array)$result;
+//            if (!isset($result['status'])) {
+//                $count = count($result);
+//                if (isset($result[$count - 1]->guid) && $result[$count - 1]->guid)
+//                    $guid = $result[$count - 1]->guid;
+//                else
+//                    $guid = $result[0]->guid;
+//                $file = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->get( self::URL. "/get-repo?guid=$guid");
+//            } else
+//                throw new NotFoundException('Xulosa topilmadi');
+//        }
+//        return $file->json();
     }
 
     public function orgStatistic($user, $roleId)

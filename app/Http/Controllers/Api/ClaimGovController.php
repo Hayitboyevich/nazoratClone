@@ -117,7 +117,7 @@ class ClaimGovController extends BaseController
                     return $this->sendError('Bloklarda hatolik!', $errors, 400);
                 }
             }
-            
+
             $data = $this->service->conclusionDirector($this->user, $this->roleId, $request);
             return $this->sendSuccess(ClaimGovResource::make($data), 'Success');
         } catch (\Exception $exception) {
@@ -215,8 +215,7 @@ class ClaimGovController extends BaseController
     public function myGovPdf($id)
     {
         try {
-            $data = $this->service->getMyGovPdf($id);
-            return $this->sendSuccess($data, 'Pdf get successfully.');
+            return $this->sendSuccess(null, 'Pdf get successfully.');
         } catch (\Exception $exception) {
             return $this->sendError('Xatolik aniqlandi', $exception->getMessage());
         }

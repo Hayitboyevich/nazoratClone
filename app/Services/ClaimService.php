@@ -48,7 +48,6 @@ class ClaimService
     private HistoryService $historyService;
     private ArticleRepositoryInterface $articleRepository;
 
-    private string $url = 'https://oldmy.gov.uz/completed-buildings-registration-cadastral-v2/rest-api/';
 
     public function __construct(
         protected ArticleService   $articleService,
@@ -367,14 +366,7 @@ class ClaimService
                                 19 => 'kvartira',
                                 34 => 'ekologiya'
                             };
-                            $apiUrl = "update/id/" . $claimObject->gu_id . "/action/conclusion-" . $apiType;
 
-                            $dataArray['Conclusion' . ucfirst($apiType) . 'V2FormCompletedBuildingsRegistrationCadastral'] = $jsonData;
-                            $response = $this->PostRequest($apiUrl, $dataArray);
-
-//                        if ($response->status() != 200) {
-//                            return false;
-//                        }
 
                             $addedOrganizations[] = $checkOrganizationId;
                         }
@@ -616,12 +608,6 @@ class ClaimService
 
         $statusReview = $request['answer_type'] == 1;
 
-        $dataArray['Conclusion' . ucfirst($apiType) . 'V2FormCompletedBuildingsRegistrationCadastral'] = $requestData;
-        $response = $this->PostRequest($apiUrl, $dataArray);
-
-        if ($response->status() != 200) {
-            return false;
-        }
 
         $this->claimRepository->updateConclusionOrganization(data: $requestData, id: $reviewObject->id, status: $statusReview, pkcs7: $document->uuid, images: $request['images']);
         $role = Role::find($reviewObject->organization_id);
@@ -680,14 +666,6 @@ class ClaimService
         try {
             $claim = $this->claimRepository->getClaimById($id, null);
 
-            $dataArray['SendChangeFormCompletedBuildingsRegistrationCadastral'] = [
-                'info_about_change' => $comment,
-            ];
-
-            $response = $this->PostRequest("update/id/" . $claim->gu_id . "/action/sending-change", $dataArray);
-
-            if ($response->status() != 200) return new \Exception('Mygovda xatolik');
-
             $this->claimRepository->updateClaim(
                 guId: $claim->gu_id,
                 data: ['status' => ClaimStatuses::RESEND, 'resend' => true],
@@ -745,41 +723,6 @@ class ClaimService
 
     private function autoRejectByOrganization($reviewObject): bool
     {
-        if ($reviewObject->monitoring->claim->current_node == 'answer-other-institutions') {
-            $dataArray['SendToStepConclusionGasnV2FormCompletedBuildingsRegistrationCadastral'] = [
-                'comment_gasn' => 'Ariza tashkilotlar tomonidan ijobiy xulosa taqdim etilmaganligi sababli rad etildi.',
-            ];
-
-            $response = $this->PostRequest("update/id/" . $reviewObject->monitoring->claim->guid . "/action/send-to-step-conclusion-gasn", $dataArray);
-
-            telegramNotification('Foydalanishga topshirish ariza auto rad qilindi mygov javob', $reviewObject->monitoring->claim->guid, $response->json());
-
-
-            if ($response->status() != 200) {
-                return false;
-            }
-        }
-
-        $dataArray['IssuanceExtractRejectGasnV2FormCompletedBuildingsRegistrationCadastral'] = [
-            "gasn_name_reject" => 'Shaffof qurilish milliy axborot tizimi',
-            "gasn_match" => 2,
-            "gasn_cause_reject" => 'Ariza tashkilotlar tomonidan ijobiy xulosa taqdim etilmaganligi sababli rad etildi.',
-            "gasn_territory_reject" => $reviewObject->monitoring->claim->region()->first()->name_uz
-        ];
-
-        $response = $this->PostRequest("update/id/" . $reviewObject->monitoring->claim->guid . "/action/issuance-extract-reject-gasn", $dataArray);
-
-        if ($response->status() != 200) {
-            return false;
-        }
-
-        $reviewObject->monitoring->claim->update(
-            [
-                'status' => ClaimStatuses::TASK_STATUS_ORGANIZATION_REJECTED,
-                'end_date' => Carbon::now()->format('Y-m-d H:i:s'),
-                'elastic' => null,
-            ]
-        );
 
         return true;
     }
@@ -802,16 +745,11 @@ class ClaimService
 
     public function acceptTask(AcceptTask $request): bool
     {
-        $dataArray['SendObjectToGasnV2FormCompletedBuildingsRegistrationCadastral'] = [
-            'comment_to_send_gasn' => $request['comment'],
-        ];
+
 
         $claimObject = $this->getClaimByGUID(guid: $request['guid']);
 
-        $response = $this->PostRequest("update/id/" . $claimObject->gu_id . "/action/send-object-to-gasn", $dataArray);
-        if ($response->status() != 200) {
-            return false;
-        }
+
 
         $claimObject->update(
             [
@@ -997,31 +935,6 @@ class ClaimService
     public function rejectClaimByOperator(RejectClaimByOperator $request)
     {
         $claimObject = $this->getClaimById(id: $request['id'], role_id: null);
-
-        $dataArray['SendToStepConclusionGasnV2FormCompletedBuildingsRegistrationCadastral'] = [
-            'comment_gasn' => 'Keyingi qadam',
-        ];
-
-        $response = $this->PostRequest("update/id/" . $claimObject->gu_id . "/action/send-to-step-conclusion-gasn", $dataArray);
-
-        if ($response->status() != 200) {
-            return false;
-        }
-
-        $dataArray['IssuanceExtractRejectGasnV2FormCompletedBuildingsRegistrationCadastral'] = [
-            "gasn_name_reject" => Auth::user()->name . ' ' . Auth::user()->surname,
-            "gasn_match" => 2,
-            "gasn_cause_reject" => $request['comment'],
-            "gasn_territory_reject" => Auth::user()->region->name_uz
-        ];
-
-        $response = $this->PostRequest("update/id/" . $claimObject->gu_id . "/action/issuance-extract-reject-gasn", $dataArray);
-
-        if ($response->status() != 200) {
-            return false;
-        }
-
-
         $claimObject->update(
             [
                 'status' => ClaimStatuses::TASK_STATUS_REJECTED,
@@ -1094,34 +1007,10 @@ class ClaimService
             else
                 $lastInspectorConclusion['comment'] = $request['comment'];
 
-            $dataArray['SendToStepConclusionGasnV2FormCompletedBuildingsRegistrationCadastral'] = [
-                'comment_gasn' => $lastInspectorConclusion['comment'],
-            ];
 
-            if ($claimObject->current_node != 'conclusion-gasn') {
-                $response = $this->PostRequest("update/id/" . $claimObject->gu_id . "/action/send-to-step-conclusion-gasn", $dataArray);
-
-                if ($response->status() != 200) {
-                    return false;
-                }
-            }
             $object = $this->articleRepository->findById($claimObject->object_id);
 
             if ($request['type'] == 15) {
-
-                $dataArray['IssuanceExtractRejectGasnV2FormCompletedBuildingsRegistrationCadastral'] = [
-                    "gasn_name_reject" => Auth::user()->name . ' ' . Auth::user()->surname,
-                    "gasn_match" => 2,
-                    "gasn_cause_reject" => $request['comment'],
-                    "gasn_territory_reject" => Auth::user()->region->name_uz
-                ];
-
-
-                $response = $this->PostRequest("update/id/" . $claimObject->gu_id . "/action/issuance-extract-reject-gasn", $dataArray);
-
-                if ($response->status() != 200) {
-                    return false;
-                }
 
                 $claimObject->update(
                     [
@@ -1174,14 +1063,6 @@ class ClaimService
                         ],
                     ];
 
-                    $response = $this->PostRequest("update/id/" . $claimObject->gu_id . "/action/conclusion-gasn-stop", $dataArray);
-
-                    telegramNotification('Foydalanishga topshirish ariza kadastrga yuborilmadi mygov javobi', $claimObject->gu_id, $response->json());
-
-
-                    if ($response->status() != 200) {
-                        return false;
-                    }
                 } else {
                     $dataArray['ConclusionGasnV2FormCompletedBuildingsRegistrationCadastral'] = [
                         "gasn_name" => Auth::user()->name . ' ' . Auth::user()->surname,
@@ -1198,14 +1079,6 @@ class ClaimService
                         "buildings_title_documents_gasn" => $tableHtml
                     ];
 
-                    $response = $this->PostRequest("update/id/" . $claimObject->gu_id . "/action/conclusion-gasn", $dataArray);
-
-                    telegramNotification('Foydalanishga topshirish ariza yakunlandi mygov javobi', $claimObject->gu_id, $response->json());
-
-
-                    if ($response->status() != 200) {
-                        return false;
-                    }
                 }
 
 
@@ -1704,19 +1577,6 @@ class ClaimService
 
 
 
-    private function GetRequest($url)
-    {
-        $response = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->timeout(10)->connectTimeout(5)->get($this->url . $url);
 
-        return $response;
-    }
-
-    private
-    function PostRequest($url, $data)
-    {
-        $response = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->timeout(10)->connectTimeout(5)->post($this->url . $url, $data);
-
-        return $response;
-    }
 
 }

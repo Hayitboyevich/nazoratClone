@@ -897,21 +897,6 @@ class ArticleService
                 if ($object->funding_source_id == 3 && empty($object->gnk_id)) {
                     throw new \Exception('Obyektga GNKID biriktirilmagan');
                 }
-
-                $response = Http::withBasicAuth(
-                    config('app.tender.login'),
-                    config('app.tender.password')
-                )->post(
-                    config('app.tender.url'),
-                    [
-                        'gnk_id' => $object->gnk_id,
-                        'vendor_tin' => $vendor->pinfl,
-                    ]
-                );
-
-                if (!$response->successful()) {
-                    throw new \Exception("Ushbu obyekt uchun to'g'ridan-to'g'ri shartnoma topilmadi.");
-                }
             }
 
             $oldDeadline = $object->deadline;

@@ -812,18 +812,6 @@ class QuestionService
         ]);
     }
 
-    public function sendSms($regulation, $objectNumber)
-    {
-        try {
-            $user = User::query()->find($regulation->user_id);
-            $message = MessageTemplate::regulationCreated($regulation->regulation_number, $objectNumber);
-            (new SmsService($user->phone, $message))->sendSms();
-        } catch (\Exception $exception) {
-
-        }
-
-    }
-
     private function linkViolationsToRegulation($regulation, $violationIds)
     {
         foreach ($violationIds as $violationId) {

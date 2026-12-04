@@ -188,15 +188,6 @@ class ClaimController extends BaseController
                     return $this->sendError("Home ID noto'g'ri");
                 }
 
-               list($success, $body) = $this->homeService->sendData(
-                    $claimObject,
-                    $homeId
-                );
-
-                if (!$success) {
-                    return $this->sendError($body['message'] ?? "Mening uyim tizimi bilan xatoli yuz berdi");
-                }
-
                 $claimObject->update([
                     'my_home_id' => (string) $homeId,
                 ]);
@@ -483,17 +474,6 @@ class ClaimController extends BaseController
             }
         }
 
-        if ($claimObject->source_type == 'MKD' && $request['my_home_id'] !== 'no')
-        {
-            list($success, $body) = $this->homeService->sendData(
-                $claimObject,
-                $request['my_home_id']
-            );
-
-            if (!$success) {
-                return $this->sendError($body['message'] ?? "Mening uyim tizimi bilan xatoli yuz berdi");
-            }
-        }
 
         $response = $this->claimService->conclusionByInspector($request);
 

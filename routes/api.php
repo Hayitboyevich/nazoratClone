@@ -538,64 +538,7 @@ Route::group([
 
 });
 
-Route::middleware('auth.custom_basic')->prefix('mygov')->group(function () {
-    Route::get('get-object-by-task-id/{id}', [MyGovController::class, 'showTask']);
-    Route::get('get-objects-by-pinfl', [MyGovController::class, 'getObjectsByPinfl']);
-    Route::get('get-objects-by-customer', [MyGovController::class, 'getObjectsByCustomer']);
-    Route::get('object-get-declaration', [MyGovController::class, 'getObjectDeclaration']);
-    Route::get('get-register-by-cadastre', [MyGovController::class, 'getRegisterByCadastre']);
-    Route::get('get-claim-by-cadastre', [MyGovController::class, 'getClaimByCadastre']);
-});
 
-Route::middleware('auth.custom_basic')->prefix('internal')->group(function () {
-    Route::get('object-by-task-id/{id}', [ApiController::class, 'showTask']);
-    Route::post('update-presentation', [ApiController::class, 'updatePresentation']);
-    Route::get('object-get-shaffof/{taskId}', [ApiController::class, 'getByTaskId']);
-    Route::post('update-deadline', [ApiController::class, 'updateDeadline']);
-    Route::get('get-objects-by-cadasr', [MyGovController::class, 'getObjectsByCadastr']);
-    Route::post('get-objects-list', [MyGovController::class, 'getObjectsList']);
-    Route::get('get-objects-by-organization', [MyGovController::class, 'getObjectsByOrganization']);
-    Route::get('get-objects-by-design', [MyGovController::class, 'getObjectsByDesign']);
-    Route::get('get-objects-regulations', [MyGovController::class, 'getObjectsRegulations']);
-    Route::get('get-object-tax', [MyGovController::class, 'getObjectTax']);
-    Route::get('get-object-reestr', [MyGovController::class, 'getObjectReestr']);
-    Route::get('get-claim-objects', [ApiController::class, 'getClaimObjects']);
-    Route::get('get-object-images/{id}', [ApiController::class, 'getObjectImages']);
-    Route::get('get-object-by-guid/{guid}', [ApiController::class, 'getObjectByGuid']);
-    Route::get('get-objects-list', [ApiController::class, 'getObjectList']);
-    Route::get('object-params', [ApiController::class, 'getObjectParams']);
-    Route::get('object-get-blocks', [ApiController::class, 'objectGetBlocks']);
-    Route::get('object-get-location', [ApiController::class, 'objectGetLocation']);
-    Route::get('object-get-count', [ApiController::class, 'objectGetCount']);
-    Route::get('object-get-pdf', [ApiController::class, 'objectGetPdf']);
-    Route::get('get-org-objects-list/{inn}', [ApiController::class, 'getOrgObjectsList']);
-    Route::get('get-objects-info/{task_id}', [ApiController::class, 'getObjectInfoByTaskId']);
-    Route::get('conclusion-pdf', [ApiController::class, 'getConclusionPDF']);
-    Route::get('get-lab-contract', [ApiController::class, 'getLabCont']);
-    Route::get('get-object-sert', [ApiController::class, 'getObjectSert']);
-    Route::get('get-data-operator', [ApiController::class, 'getDataOperator']);
-    Route::get('get-inspectors', [ApiController::class, 'getInspectors']);
-    Route::get('object-get-procuracy', [ApiController::class, 'objectGetProcuracy']);
-    Route::get('object-detail', [ApiController::class, 'objectDetail']);
-    Route::get('object-conclusion/{id}', [ApiController::class, 'objectConclusion']);
-    Route::get('object-mygov-files/{id}', [ApiController::class, 'mygovFiles']);
-    Route::get('object-info/{id}', [ApiController::class, 'objectInfo']);
-    Route::get('object-by-inn', [InformationController::class, 'userObjects']);
-    Route::get('block-info', [ApiController::class, 'blockInfo']);
-    Route::get('object-tender', [ApiController::class, 'objectTender']);
-    Route::get('extended-info', [ApiController::class, 'extendedInfo']);
-    Route::get('object-statistic', [ApiController::class, 'objectStatistic']);
-    Route::get('regulations', [ApiController::class, 'regulations']);
-    Route::get('user-objects', [ApiController::class, 'userObjects']);
-    Route::get('register-count', [ApiController::class, 'registerCount']);
-    Route::post('ai-control', [ApiController::class, 'createControl']);
-    Route::get('get-object-urban', [ApiController::class, 'getObjectUrban']);
-    Route::get('object-by-role/{pin}', [ApiController::class, 'getObjectByRole']);
-    Route::get('object-by-sphere', [ApiController::class, 'getObjectBySphere']);
-    Route::get('get-object', [ApiController::class, 'getObjectById']);
-    Route::get('get-user-regulations', [ApiController::class, 'getUserRegulations']);
-    Route::get('get-claim-fvv', [ApiController::class, 'getUserRegulations']);
-});
 
 Route::post('ogohfuqaro/appeal', [OgohAppealController::class, 'receive'])->middleware('ogohfuqaro');
 
