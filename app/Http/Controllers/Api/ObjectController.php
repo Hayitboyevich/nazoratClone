@@ -726,8 +726,6 @@ class ObjectController extends BaseController
                 $history->documents()->create(['url' => $path]);
             }
 
-            $this->service->sendApartment($object);
-            $this->service->storeElasticSearch($object);
 
             DB::commit();
             return $this->sendSuccess(null, 'Object status updated');

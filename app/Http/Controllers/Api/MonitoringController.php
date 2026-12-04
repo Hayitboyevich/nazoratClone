@@ -294,9 +294,6 @@ class MonitoringController extends BaseController
                 }
             }
             if ($count >= count($workTypes)) {
-                if ($object->sphere_id == 57){
-                    $this->articleService->sendApartment($object);
-                }
                 $block->update([
                     'status' => false
                 ]);

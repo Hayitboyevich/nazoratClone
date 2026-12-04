@@ -567,7 +567,6 @@ class QuestionService
             }
         }
         if ($count == count($workTypes)) {
-            $this->articleService->sendApartment($object);
 
             $block->update([
                 'status' => false

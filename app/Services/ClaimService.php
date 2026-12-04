@@ -227,46 +227,16 @@ class ClaimService
     }
 
 
-    public function getPDF(int $task_id)
-    {
-        $result = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->get($this->url . "get-pdf?id=$task_id");
-        return $result->json();
-    }
 
-    public function getConclusionPDF(int $task_id)
-    {
-        $result = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->get($this->url . "get-repo-list?id=$task_id")->object();
-        if (isset($result->guid) && $result->guid) {
-            $file = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->get($this->url . "get-repo?guid=$result->guid")->object();
 
-        } else {
-            $result = (array)$result;
-            if (!isset($result['status'])) {
-                $count = count($result);
-                if (isset($result[$count - 1]->guid) && $result[$count - 1]->guid)
-                    $guid = $result[$count - 1]->guid;
-                else
-                    $guid = $result[0]->guid;
-                $file = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->get($this->url . "get-repo?guid=$guid");
-            } else
-                return ['status' => 404];
-        }
-        return $file->json();
-    }
+
 
 
     public function sendToMinstroy($guid, $comment): bool
     {
-        $dataArray['SendObjectToMinstroyV2FormCompletedBuildingsRegistrationCadastral'] = [
-            'comment_to_send_minstroy' => $comment,
-        ];
 
         $claimObject = $this->getClaimByGUID(guid: $guid);
 
-        $response = $this->PostRequest("update/id/" . $claimObject->gu_id . "/action/send-object-to-minstroy", $dataArray);
-        if ($response->status() != 200) {
-            return false;
-        }
 
         $claimObject->update(
             [
@@ -575,9 +545,6 @@ class ClaimService
             }
         }
         if ($count == count($workTypes)) {
-            if ($object->sphere_id == 57) {
-                $this->articleService->sendApartment($object);
-            }
             $block->update([
                 'status' => false
             ]);
@@ -921,9 +888,7 @@ class ClaimService
             );
         }
 
-        if ($objectModel->sphere_id == 57) {
-            $this->articleService->sendApartment($objectModel);
-        }
+
 
         (new HistoryService('article_histories'))->createHistory(
             guId: $request['id'],
@@ -1288,9 +1253,7 @@ class ClaimService
                     $this->articleService->storeElasticSearch($object);
                 }
 
-                if ($object->sphere_id == 57) {
-                    $this->articleService->sendApartment($object);
-                }
+
 
                 (new HistoryService('article_histories'))->createHistory(
                     guId: $claimObject->object_id,
@@ -1740,156 +1703,8 @@ class ClaimService
     }
 
 
-    public function getClaimFromApi($guId)
-    {
-        if ($guId) {
 
-            $consolidationDb = $this->getClaimByGUID($guId);
-            $response = $this->GetRequest('get-task?id=' . $guId);
-            $consolidationResp = Response::where(['task_id' => $guId]);
-            if ($response->status() != 200) {
-                return null;
-            }
-
-            $consolidationGov = $response->object();
-
-            if (isset($consolidationGov->task->id)) {
-                $createdDate = Carbon::today();
-
-                if ($consolidationGov->task->current_node == "inactive")
-                    $createdDate = $consolidationGov->task->created_date;
-
-                $expiryDate = $this->getExpirationDate(startDate: $createdDate, duration: 3);
-                if (!$consolidationDb || $consolidationDb->status == ClaimStatuses::RESEND) {
-                    $insertedClaim = $this->claimRepository->createClaim($consolidationGov, $expiryDate);
-
-                    if ((int)$consolidationGov->entities->CompletedBuildingsRegistrationCadastral->building_name_kartik->real_value != 1
-                        && $insertedClaim->number_conclusion_project >= 94904641) {
-                        $this->claimRepository->updateClaim(guId: $guId, data: [
-                            'is_minstroy' => true
-                        ]);
-                    }
-                } elseif ($consolidationGov->task->current_node != $consolidationDb->current_node || $consolidationGov->task->status != $consolidationDb->status_mygov) {
-                    $status = ClaimStatuses::TASK_STATUS_ANOTHER;
-
-                    if ($consolidationGov->task->current_node == "inactive" && $consolidationGov->task->status == "rejected") {
-                        if ($consolidationGov->entities->CompletedBuildingsRegistrationCadastral->minstroy_territory->real_value != null || $consolidationGov->entities->CompletedBuildingsRegistrationCadastral->minstroy_territory->real_value != "")
-                            $status = ClaimStatuses::TASK_STATUS_SENT_ANOTHER_ORG;
-                        else {
-                            if ($consolidationGov->entities->CompletedBuildingsRegistrationCadastral->gasn_name_reject->real_value == 'Shaffof qurilish milliy axborot tizimi')
-                                $status = ClaimStatuses::TASK_STATUS_ORGANIZATION_REJECTED;
-                            else
-                                $status = ClaimStatuses::TASK_STATUS_REJECTED;
-                        }
-                    }
-                    if ($consolidationGov->task->current_node == "inactive" && $consolidationGov->task->status == "processed") {
-                        if ($consolidationGov->entities->CompletedBuildingsRegistrationCadastral->minstroy_territory->real_value != null || $consolidationGov->entities->CompletedBuildingsRegistrationCadastral->minstroy_territory->real_value != "")
-                            $status = ClaimStatuses::TASK_STATUS_SENT_ANOTHER_ORG;
-                        else
-                            $status = ClaimStatuses::TASK_STATUS_CONFIRMED;
-                    }
-                    if ($consolidationGov->task->status == "process" && $consolidationGov->task->current_node == "statement-formation") {
-
-                        if ($consolidationGov->entities->CompletedBuildingsRegistrationCadastral->minstroy_territory->real_value != null || $consolidationGov->entities->CompletedBuildingsRegistrationCadastral->minstroy_territory->real_value != "")
-                            $status = ClaimStatuses::TASK_STATUS_SENT_ANOTHER_ORG;
-                        else
-                            $status = ClaimStatuses::TASK_STATUS_CONFIRMED;
-                    }
-                    if ($consolidationGov->task->status == "process" && $consolidationGov->task->current_node == "gasn-to-kad") {
-
-                        if ($consolidationGov->entities->CompletedBuildingsRegistrationCadastral->minstroy_territory->real_value != null || $consolidationGov->entities->CompletedBuildingsRegistrationCadastral->minstroy_territory->real_value != "")
-                            $status = ClaimStatuses::TASK_STATUS_SENT_ANOTHER_ORG;
-                        else
-                            $status = ClaimStatuses::TASK_STATUS_CONFIRMED;
-                    }
-                    if ($consolidationGov->task->current_node == "inactive" && $consolidationGov->task->status == "not_active")
-                        $status = ClaimStatuses::TASK_STATUS_CANCELLED;
-                    if ($consolidationGov->task->current_node == "direction-statement-object") {
-                        $status = ClaimStatuses::TASK_STATUS_ACCEPTANCE;
-                    }
-                    if ($consolidationGov->task->current_node == "answer-other-institutions") {
-                        if ($consolidationGov->task->status == "resend"){
-                            $status = ClaimStatuses::TASK_STATUS_OPERATOR;
-                        }else{
-                            $status = ClaimStatuses::TASK_STATUS_SENT_ORGANIZATION;
-                            $reviews = ClaimOrganizationReview::with('monitoring')->where('claim_id', $consolidationDb->id)->get();
-
-                            if ($reviews->count() > 0) {
-                                list($isFinished, $allSuccess) = $this->checkReviewCount($reviews);
-
-                                if ($isFinished) {
-                                    if ($allSuccess) {
-                                        $status = ClaimStatuses::TASK_STATUS_INSPECTOR;
-                                    } else {
-                                        $this->autoRejectByOrganization($reviews->first());
-                                        $status = ClaimStatuses::TASK_STATUS_ORGANIZATION_REJECTED;
-                                    }
-                                }
-
-                            } else
-                                $status = ClaimStatuses::TASK_STATUS_ATTACH_OBJECT;
-
-                            if ($consolidationDb->object_id == null)
-                                $status = ClaimStatuses::TASK_STATUS_ATTACH_OBJECT;
-                        }
-
-                    }
-                    if ($consolidationGov->task->current_node == "conclusion-gasn") {
-                        $status = ClaimStatuses::TASK_STATUS_DIRECTOR;
-                        $reviews = ClaimOrganizationReview::with('monitoring')->where('claim_id', $consolidationDb->id)->get();
-
-                        if ($reviews->count() > 0) {
-                            list($isFinished, $allSuccess) = $this->checkReviewCount($reviews);
-
-                            if ($isFinished) {
-                                if (!$allSuccess) {
-                                    $data = $this->autoRejectByOrganization($reviews->first());
-                                    if ($data)
-                                        $status = ClaimStatuses::TASK_STATUS_ORGANIZATION_REJECTED;
-                                }
-                            }
-
-                        }
-                    }
-                    if ($consolidationGov->task->status == "waiting_sub_user" && $consolidationGov->task->current_node == "change-application")
-                        $status = ClaimStatuses::RESEND;
-                    if ($consolidationGov->task->current_node == "conclusion-minstroy")
-                        $status = ClaimStatuses::TASK_STATUS_SENT_ANOTHER_ORG;
-
-                    $this->claimRepository->updateClaim(guId: $guId, data: [
-                        'current_node' => $consolidationGov->task->current_node,
-                        'status_mygov' => $consolidationGov->task->status,
-                        'status' => $status
-                    ]);
-
-                    if (($status != ClaimStatuses::TASK_STATUS_ACCEPTANCE || $status != ClaimStatuses::TASK_STATUS_ANOTHER) && $status != $consolidationDb->status) {
-                        $this->historyService->createHistory(
-                            guId: $guId,
-                            status: $status,
-                            type: LogType::TASK_HISTORY,
-                            date: $consolidationGov->task->last_update
-                        );
-                    }
-                }
-                if ($consolidationGov->task->id > 0) {
-                    $consolidationResp->update([
-                        'status' => ClaimStatuses::RESPONSE_WATCHED
-                    ]);
-
-                    return $consolidationGov;
-                } else {
-                    return null;
-                }
-            }
-
-            return null;
-        }
-
-        return null;
-    }
-
-    private
-    function GetRequest($url)
+    private function GetRequest($url)
     {
         $response = Http::withBasicAuth(config('app.mygov.login'), config('app.mygov.password'))->timeout(10)->connectTimeout(5)->get($this->url . $url);
 

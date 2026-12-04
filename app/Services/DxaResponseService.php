@@ -176,10 +176,6 @@ class DxaResponseService
                 $this->sendNotification($this->data['inspector_id'], $response->task_id);
             }
 
-
-//            if ($response->sphere_id == 57){
-//                $this->expertiseBlocks($response);
-//            }
             $this->saveHistory($response, $user, $roleId, LogType::SEND_INSPECTOR, 'Inspektorga yuborildi', $this->data);
             DB::commit();
             return $response;
@@ -557,63 +553,7 @@ class DxaResponseService
         return $response;
     }
 
-    public function updateMyGov($response, $comment)
-    {
-        $authCredentials = [
-            'username' => config('app.mygov.login'),
-            'password' => config('app.mygov.password'),
-        ];
 
-        $apiDetails = $response->object_type_id == 2
-            ? [
-                'url' => config('app.mygov.url') . '/update/id/' . $response->task_id . '/action/resend-to-corrections',
-                'form' => 'ResendToCorrectionFormNoticeBeginningConstructionWorks',
-                'info' => 'info_text_correction'
-            ]
-            : [
-                'url' => config('app.mygov.linear') . '/update/id/' . $response->task_id . '/action/change-applications',
-                'form' => 'ChangeApplicationFormRegistrationStartLinearObject',
-                'info' => 'application_correction'
-            ];
-
-        $return =  Http::withBasicAuth($authCredentials['username'], $authCredentials['password'])
-            ->post($apiDetails['url'], [
-                $apiDetails['form'] => [
-                    $apiDetails['info'] => $comment,
-                ],
-            ]);
-        telegramNotification('Ariza taxrirlash', $response->task_id, $return->json());
-
-        return $return->status();
-    }
-
-    public function sendMyGovReject($response, $comment)
-    {
-        $authCredentials = [
-            'username' => config('app.mygov.login'),
-            'password' => config('app.mygov.password'),
-        ];
-
-        $apiDetails = $response->object_type_id == 2
-            ? [
-                'url' => config('app.mygov.url') . '/update/id/' . $response->task_id . '/action/reject-notice',
-                'form' => 'RejectNoticeV4FormNoticeBeginningConstructionWorks',
-            ]
-            : [
-                'url' => config('app.mygov.linear') . '/update/id/' . $response->task_id . '/action/reject-notice',
-                'form' => 'RejectNoticeFormRegistrationStartLinearObject',
-            ];
-
-        $response =  Http::withBasicAuth($authCredentials['username'], $authCredentials['password'])
-            ->post($apiDetails['url'], [
-                $apiDetails['form'] => [
-                    "reject_reason" => $comment,
-                ],
-            ]);
-
-        return $response->status();
-
-    }
 
     public function checkHasFileInvest($response)
     {

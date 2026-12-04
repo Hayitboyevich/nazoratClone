@@ -1152,12 +1152,7 @@ class ArticleService
                 $this->saveBlocks($response, $article);
             }
 
-            if ($article->sphere_id == 57) {
-                $this->sendApartment($article);
-            }
-            if ($article->task_id != 143352463){
-                $this->acceptResponse($response);
-            }
+
 
             $document->signable()->associate($article);
             $document->save();
@@ -1819,131 +1814,8 @@ class ArticleService
     }
 
 
-    private function sendTax($object)
-    {
-        try {
-            $authUsername = config('app.mygov.login');
-            $authPassword = config('app.mygov.password');
-            $customer = $object->users()->where('role_id', UserRoleEnum::BUYURTMACHI->value)->first();
-            $builder = $object->users()->where('role_id', UserRoleEnum::QURILISH->value)->first();
-
-            $data = [
-                'send_id' => $object->id,
-                'send_date' => Carbon::now(),
-                'cadastral_number' => $object->cadastral_number,
-                'construction_type_name' => $object->construction_works,
-                'construction_type_id' => ConstructionWork::fromString($object->construction_works)->value,
-                'created_at' => $object->created_at,
-                'customer_name' => $customer ? $customer->organization_name : '',
-                'district_soato' => $object->district->soato ?? '',
-                'general_contractor' => $builder ? $builder->organization_name : '',
-                'not_completed_construction' => '',
-                'object_name' => $object->name,
-                'open_date' => $object->deadline,
-                'pinfl_customer' => $customer->name ? $customer->pinfl : '',
-                'pinfl_general_contractor' => $builder->name ? $builder->pinfl : '',
-                'price_construction_installation' => $object->construction_cost,
-                'region_soato' => $object->region->soato,
-                'tin_customer' => $customer->name ? '' : $customer->pinfl,
-                'tin_general_contractor' => $builder->name ? '' : $builder->pinfl,
-            ];
-
-            Http::withBasicAuth($authUsername, $authPassword)->post('https://api.shaffofqurilish.uz/api/v1/constructionSave', $data);
-        } catch (\Exception $exception) {
-            Log::info($exception->getMessage());
-        }
-
-    }
-
-    public function acceptResponse(DxaResponse $response)
-    {
-        try {
-            $authUsername = config('app.mygov.login');
-            $authPassword = config('app.mygov.password');
-            $url = $response->notification_type == 1 ? '/action/issue-amount' : '/action/issue-amount-copy';
-
-            if ($response->object_type_id == 2) {
-                $apiUrl = config('app.mygov.url') . '/update/id/' . $response->task_id . $url;
-                $formName = $response->notification_type == 1 ? 'IssueAmountV4FormNoticeBeginningConstructionWorks' : 'IssueAmountCopyV4FormNoticeBeginningConstructionWorks';
-//                $formName = 'IssueAmountV4FormNoticeBeginningConstructionWorks';
-            } else {
-                $apiUrl = config('app.mygov.linear') . '/update/id/' . $response->task_id . $url;
-                $formName = $response->notification_type == 1 ? 'IssueAmountFormRegistrationStartLinearObject' : 'IssueAmountCopyFormRegistrationStartLinearObject';
-//                $formName = 'IssueAmountFormRegistrationStartLinearObject';
-            }
-
-            $domain = URL::to('/object-info') . '/' . $response->task_id;
-
-            $qrImage = base64_encode(QrCode::format('png')->size(200)->generate($domain));
-
-            $offerRepo = '<a href="https://nazorat.mc.uz/mygov/pdf/' . $response->id . '">Oferta</a>';
-
-            $qrImageTag = '<img src="data:image/png;base64,' . $qrImage . '" alt="QR Image" />';
-            $rekvizit = Rekvizit::query()->where('district_id', $response->district_id)->first();
-            if (!$rekvizit) throw new NotFoundException('Rekvizit topilmadi');
-
-            $return = Http::withBasicAuth($authUsername, $authPassword)
-                ->post($apiUrl, [
-                    $formName => [
-                        "requisites" => $rekvizit->name ?? '',
-                        "loacation_rep" => $response->region->name_uz . ' ' . $response->district->name_uz . ' ' . $response->location_building,
-                        "name_rep" => $response->organization_name,
-                        "amount" => price_supervision($response->cost) ?? '',
-                        "offer_repo" => $response->agree_ofert ? $offerRepo : null,
-                        "qr_image" => $qrImageTag,
-                        "qr_comment" => "Ushbu QR kod obyekt pasporti hisoblanadi. QR kodni obyektning ko‘rinarli joyiga o‘rnatib qo‘yishingiz talab etiladi"
-                    ]
-                ]);
 
 
-            if ($return->failed()){
-                telegramNotification('Obyekt yaratish mygov salbiy javob', $response->task_id, $return->json());
-                throw new NotFoundException("mygovda xatolik yuz berdi");
-            } else{
-                telegramNotification('Obyekt yaratish mygov ijobiy javob', $response->task_id, $return->json());
-            }
-        } catch (\Exception $exception) {
-            telegramNotification('Obyekt yaratish mygov salbiy javob', $response->task_id, $exception->getMessage());
-            throw new NotFoundException($exception->getMessage(), $exception->getCode());
-        }
-    }
-
-    public function sendApartment($article)
-    {
-        try {
-            $client = new Client();
-            $apiCredentials = config('app.apartment.login') . ':' . config('app.apartment.password');
-            $headers = [
-                'Authorization' => 'Basic ' . base64_encode($apiCredentials),
-            ];
-
-            $data = ArticleOpenDataResource::make($article);
-
-            $response = $client->post(config('app.apartment.url'), [
-                'headers' => $headers,
-                'json' => $data,
-                'verify' => false
-            ]);
-
-            $article->update(['uy_integration' => true]);
-
-            return $response;
-        } catch (\Exception $exception) {
-            return null;
-        }
-    }
-
-    public function sendHome($id)
-    {
-        try {
-            $object = $this->findById($id);
-            Http::withBasicAuth('Baymax', '7reFNkYoY2BiW7k')
-                ->post('https://turarjoy.kommunal.uz/api/new-apartment-add', ['cadastr_number'=>$object->cadastral_number]);
-
-        }catch (\Exception $exception){
-            return null;
-        }
-    }
 
     /**
      * @throws GuzzleException

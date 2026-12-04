@@ -62,7 +62,6 @@ Route::get('expertise/{taskId}/download', [InformationController::class, 'getExp
 Route::get('claim/conclusion/{taskId}/download', [InformationController::class, 'conclusionClaimPDF']);
 
 
-Route::get('{module}/{api}/responses', [ResponseController::class, 'receive']);
 
 Route::get('pdf-generation', [PdfController::class, 'generation']);
 Route::get('pdf-dalolatnoma/{id}', [PdfController::class, 'getDalolatnoma']);
@@ -91,9 +90,7 @@ Route::group([
     Route::post('profile-edit', [ProfileController::class, 'edit']);
     Route::post('logout', [LoginController::class, 'logout']);
     Route::post('refresh', [LoginController::class, 'refresh']);
-    Route::get('user-type', [UserTypeController::class, 'index']);
-    Route::post('user-type/create', [UserTypeController::class, 'create']);
-    Route::post('user-type/edit/{id}', [UserTypeController::class, 'edit']);
+
 
     Route::get('monitoring-objects', [InformationController::class, 'monitoringObjects']);
     Route::get('cadastral-info', [InformationController::class, 'cadastr']);
@@ -130,9 +127,6 @@ Route::group([
     Route::get('regions', [RegionController::class, 'regions']);
     Route::get('districts/{id}', [RegionController::class, 'districts']);
 
-    Route::get('permissions', [PermissionController::class, 'permissions']);
-    Route::get('roles', [PermissionController::class, 'roles']);
-    Route::post('roles/create', [PermissionController::class, 'create']);
 
     Route::get('users', [UserController::class, 'users']);
     Route::get('check-certificate', [UserController::class, 'checkCertificate']);
@@ -152,8 +146,6 @@ Route::group([
     Route::post('inspector-start-work', [UserController::class, 'inspectorStartWork']);
     Route::post('get-inspector-location/{id}', [UserController::class, 'getInspectorLocation']);
     Route::get('user-info', [UserController::class, 'getUserInfo']);
-    Route::get('technic-statistic/{id}', [UserController::class, 'technicStatistic']);
-    Route::get('technics', [UserController::class, 'technics']);
     Route::get('user-expertise', [UserController::class, 'getUserExpertise']);
     Route::get('user-gov-expertise', [UserController::class, 'getUserGovExpertise']);
 

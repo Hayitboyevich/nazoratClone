@@ -278,7 +278,7 @@ class RegisterController extends BaseController
     {
         try {
             $response = DxaResponse::findOrFail($id);
-            
+
             if (is_null($response->category_object_dictionary)) return $this->sendError('Murakkablik toifasi mavjud emas.');
 
             $file = $this->service->checkHasFileInvest($response);
@@ -384,9 +384,7 @@ class RegisterController extends BaseController
             $comment = request('comment');
 
             $response = DxaResponse::query()->where('id', request('id'))->first();
-            $data = $this->service->updateMyGov($response, $comment);
 
-            if ($data != 200) return $this->sendError('Mygovda xatolik aniqlandi', $data);
 
             $response->update(['dxa_response_status_id' => DxaResponseStatusEnum::SEND_UPDATE]);
             $this->service->saveHistory($response, $this->user, $this->roleId, LogType::SEND_UPDATE, $comment);
@@ -495,9 +493,6 @@ class RegisterController extends BaseController
             $comment = $request->post('reject_comment');
 
             $response = DxaResponse::query()->where('task_id', $request->post('task_id'))->first();
-            $data = $this->service->sendMyGovReject($response, $comment);
-
-            if (!$data) return $this->sendError('Mygovda xatolik aniqlandi');
 
             $this->service->sendReject($response, $comment);
 
